@@ -6,15 +6,17 @@ using UnityEngine.InputSystem;
 public class PlayerControllerX : MonoBehaviour
 {
     private Rigidbody playerRb;
-    private float speed = 500;
+    private float speed = 500f;
+    public float boostForce = 15f;
     private GameObject focalPoint;
 
     public bool hasPowerup;
     public GameObject powerupIndicator;
+    public ParticleSystem boostParticle;
     public int powerUpDuration = 5;
 
-    private float normalStrength = 10; // how hard to hit enemy without powerup
-    private float powerupStrength = 25; // how hard to hit enemy with powerup
+    private float normalStrength = 10f; // how hard to hit enemy without powerup
+    private float powerupStrength = 25f; // how hard to hit enemy with powerup
 
     private InputSystem_Actions controls;
 
@@ -28,6 +30,11 @@ public class PlayerControllerX : MonoBehaviour
         controls.Player.Enable();
     }
 
+    void OnDisable()
+    {
+        controls.Player.Disable();
+    }
+
     void Start()
     {
         playerRb = GetComponent<Rigidbody>();
@@ -38,11 +45,23 @@ public class PlayerControllerX : MonoBehaviour
     {
         // Add force to player in direction of the focal point (and camera)
         float verticalInput = controls.Player.Move.ReadValue<Vector2>().y;
-        playerRb.AddForce(focalPoint.transform.forward * verticalInput * speed * Time.deltaTime); 
+        playerRb.AddForce(focalPoint.transform.forward * verticalInput * speed * Time.deltaTime);
+
+        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            playerRb.AddForce(focalPoint.transform.forward * boostForce, ForceMode.Impulse);
+
+            if (boostParticle != null)
+            {
+                boostParticle.Play();
+            }
+        }
 
         // Set powerup indicator position to beneath player
-        powerupIndicator.transform.position = transform.position + new Vector3(0, -0.6f, 0);
-
+        if (powerupIndicator != null)
+        {
+            powerupIndicator.transform.position = transform.position + new Vector3(0, -0.6f, 0);
+        }
     }
 
     // If Player collides with powerup, activate powerup
@@ -52,7 +71,11 @@ public class PlayerControllerX : MonoBehaviour
         {
             Destroy(other.gameObject);
             hasPowerup = true;
-            powerupIndicator.SetActive(true);
+            if (powerupIndicator != null)
+            {
+                powerupIndicator.SetActive(true);
+            }
+            StartCoroutine(PowerupCooldown());
         }
     }
 
@@ -61,7 +84,10 @@ public class PlayerControllerX : MonoBehaviour
     {
         yield return new WaitForSeconds(powerUpDuration);
         hasPowerup = false;
-        powerupIndicator.SetActive(false);
+        if (powerupIndicator != null)
+        {
+            powerupIndicator.SetActive(false);
+        }
     }
 
     // If Player collides with enemy
@@ -70,21 +96,16 @@ public class PlayerControllerX : MonoBehaviour
         if (other.gameObject.CompareTag("Enemy"))
         {
             Rigidbody enemyRigidbody = other.gameObject.GetComponent<Rigidbody>();
-            Vector3 awayFromPlayer =  transform.position - other.gameObject.transform.position; 
-           
+            Vector3 awayFromPlayer = other.gameObject.transform.position - transform.position;
+
             if (hasPowerup) // if have powerup hit enemy with powerup force
             {
                 enemyRigidbody.AddForce(awayFromPlayer * powerupStrength, ForceMode.Impulse);
             }
-            else // if no powerup, hit enemy with normal strength 
+            else // if no powerup, hit enemy with normal strength
             {
                 enemyRigidbody.AddForce(awayFromPlayer * normalStrength, ForceMode.Impulse);
             }
-
-
         }
     }
-
-
-
 }

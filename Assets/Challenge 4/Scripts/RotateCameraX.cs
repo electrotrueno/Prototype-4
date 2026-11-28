@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 public class RotateCameraX : MonoBehaviour
 {
-    private float speed = 200;
+    private float speed = 200f;
     public GameObject player;
     private InputSystem_Actions controls;
 
@@ -19,6 +19,11 @@ public class RotateCameraX : MonoBehaviour
         controls.Player.Enable();
     }
 
+    void OnDisable()
+    {
+        controls.Player.Disable();
+    }
+
     // Update is called once per frame
     void Update()
     {
@@ -26,6 +31,5 @@ public class RotateCameraX : MonoBehaviour
         transform.Rotate(Vector3.up, horizontalInput * speed * Time.deltaTime);
 
         transform.position = player.transform.position; // Move focal point with player
-
     }
 }
